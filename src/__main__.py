@@ -10,7 +10,7 @@ from aiogram.client.session.base import TelegramAPIServer
 from aiogram.filters import Command
 
 from src.db.database import Database
-from src.handlers import apt, docker, files, links, pip, user
+from src.handlers import apt, docker, files, github, links, pip, user
 from src.handlers.admin import create_admin_handlers
 from src.health import HealthServer
 from src.logging_config import configure_logging, get_logger
@@ -23,6 +23,7 @@ from src.services.apt_service import AptService
 from src.services.compression_service import CompressionService
 from src.services.docker_service import DockerService
 from src.services.file_service import FileService
+from src.services.github_service import GitHubService
 from src.services.pip_service import PipService
 from src.services.user_service import UserService
 from src.services.web_snapshot_service import WebSnapshotService
@@ -42,6 +43,7 @@ async def setup_bot() -> tuple[
     PipService,
     AptService,
     WebSnapshotService,
+    GitHubService,
 ]:
     """Create and configure bot and dispatcher."""
     config = Config()
@@ -88,6 +90,12 @@ async def setup_bot() -> tuple[
         max_concurrent_operations=config.max_pip_operations,
         download_timeout=config.pip_download_timeout,
         network_timeout=config.pip_network_timeout,
+    )
+    github_service = GitHubService(
+        download_dir=download_dir,
+        max_concurrent_operations=config.max_github_operations,
+        download_timeout=config.github_download_timeout,
+        max_archive_size=config.github_max_archive_size,
     )
 
     bot_token = config.bot_token
@@ -161,7 +169,8 @@ async def setup_bot() -> tuple[
     dp.message.register(cmd_list_users, Command("list_users"))
     dp.message.register(cmd_status, Command("status"))
 
-    # Register file and docker handlers
+    # Match the explicit GitHub command before the generic text handler.
+    github.register_github_handlers(dp, github_service)
     files.register_file_handlers(dp, file_service, config.max_file_size)
     links.register_link_handlers(dp)
     docker.register_text_handlers(dp, docker_service)
@@ -182,6 +191,7 @@ async def setup_bot() -> tuple[
         pip_service,
         apt_service,
         web_snapshot_service,
+        github_service,
     )
 
 
@@ -197,7 +207,9 @@ async def run_bot() -> None:
         pip_service,
         apt_service,
         web_snapshot_service,
+        github_service,
     ) = (
+        None,
         None,
         None,
         None,
@@ -230,6 +242,7 @@ async def run_bot() -> None:
             pip_service,
             apt_service,
             web_snapshot_service,
+            github_service,
         ) = await setup_bot()
 
         # Start health check server
@@ -275,6 +288,9 @@ async def run_bot() -> None:
 
             if apt_service:
                 await apt_service.cancel_all_operations()
+
+            if github_service:
+                await github_service.cancel_all_operations()
 
             # Cancel archive operations
             if file_service:

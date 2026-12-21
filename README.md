@@ -77,7 +77,7 @@ are required.
 - Administrators listed in `ADMIN_IDS` are granted access automatically.
 - An administrator must add a regular user with `/add_user`.
 - Users must set a prefix with `/set_prefix` before sending files, requesting
-  Docker images, or downloading Python packages.
+  Docker images, or downloading packages and GitHub source archives.
 - New, unregistered users can only use `/start` and `/help` and are throttled by
   `THROTTLE_RATE`.
 
@@ -234,12 +234,49 @@ containers, working directories, and images are removed after each job.
 apt download [--debian 10|11|12|13|10.x.y] [--snapshot YYYYMMDDTHHMMSSZ] [--no-deps] <package> [package...]
 ```
 
+## GitHub source archive workflow
+
+Use `git download` with an HTTPS link to a public GitHub repository. The
+repository URL downloads its actual default branch, whether it is called
+`main`, `master`, or something else:
+
+```text
+/set_prefix myprefix
+git download https://github.com/bralbral/k8s-airgap
+```
+
+To download a specific branch, use its GitHub `/tree/` URL:
+
+```text
+git download https://github.com/bralbral/k8s-airgap/tree/otus
+```
+
+Everything after `/tree/` is the branch name, so names like `feature/foo`
+work too. This downloads an entire branch, not an individual file or folder.
+If the repository or branch cannot be found, the bot reports an error instead
+of falling back to the default branch. Private repositories, tags, and release
+assets are not supported.
+
+The bot saves GitHub's `.tar.gz` directly in `DOWNLOAD_DIR` (`./downloads/` on
+the host with Docker Compose) and replies with the filename. The archive
+contains the branch's source files, without `.git`. The bot does not unpack
+it, run the source code, or send the archive back through Telegram. There is
+no need to run `/drop`, and a GitHub URL without `git download` is still handled
+as a web page snapshot.
+
+The filename includes your prefix, the repository and branch names, a
+timestamp, and a short random ID, for example:
+`myprefix_k8s-airgap_otus_20251221_194600_a1b2c3d4.tar.gz`. Slashes in branch
+names become underscores. The default limits are one concurrent download,
+5 minutes per job, and 200 MiB per archive.
+
 ## Commands
 
 ### All users
 
 - `/start` — show a greeting and short instructions.
-- `/help` — show the same usage instructions.
+- `/help` — show the same usage instructions, including `git download` examples.
+- `git download <GitHub URL>` — save a public repository's default or specified branch as a `.tar.gz` archive.
 - `/my_prefix` — show the current prefix.
 - `/set_prefix <prefix>` — set a prefix of 1–10 Latin letters, digits, or `_`.
 - `/buffer` — show queued files and their total size.
@@ -280,6 +317,9 @@ apt download [--debian 10|11|12|13|10.x.y] [--snapshot YYYYMMDDTHHMMSSZ] [--no-d
 | `PIP_NETWORK_TIMEOUT` | `120` | Timeout of one request to a Python package index, in seconds. |
 | `MAX_APT_OPERATIONS` | `1` | Maximum concurrent Debian package download jobs. |
 | `APT_DOWNLOAD_TIMEOUT` | `86400` | Maximum duration of one Debian package download, in seconds. |
+| `MAX_GITHUB_OPERATIONS` | `1` | Maximum concurrent GitHub archive downloads. |
+| `GITHUB_DOWNLOAD_TIMEOUT` | `300` | Maximum duration of a GitHub archive download once started, in seconds. |
+| `GITHUB_MAX_ARCHIVE_SIZE` | `209715200` | Maximum size of a downloaded GitHub archive, in bytes. |
 | `THROTTLE_RATE` | `3.0` | Throttling interval for unregistered users, in seconds. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. |
 | `HEALTH_PORT` | `8080` | Health endpoint port. |

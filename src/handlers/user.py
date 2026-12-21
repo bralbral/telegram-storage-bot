@@ -39,6 +39,11 @@ async def send_start_help(message: Message, prefix: str) -> None:
         "Dependencies: <code>apt download --debian 12 curl</code>\n"
         "Historic target: <code>apt download --debian 10.2.0 curl</code>\n"
         "Package only: <code>apt download --debian 13 --no-deps curl</code>\n\n"
+        "<b>GitHub source archives (public repositories)</b>\n"
+        "Default branch: <code>git download https://github.com/bralbral/k8s-airgap</code>\n"
+        "Specific branch: <code>git download https://github.com/bralbral/k8s-airgap/tree/otus</code>\n"
+        "Saved directly in downloads (no /drop):\n"
+        "<code>myprefix_k8s-airgap_otus_20251221_194600_a1b2c3d4.tar.gz</code>\n\n"
         "<code>/set_prefix &lt;name&gt;</code> — change the file prefix.\n"
         "<code>/help</code> — show this help message again.",
         parse_mode="HTML",
