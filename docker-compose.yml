@@ -24,7 +24,8 @@ services:
       start_period: 10s
 
   telegram-bot-api:
-    image: ghcr.io/lukaszraczylo/tdlib-telegram-bot-api-docker/telegram-api-server:1.0.312
+    # aiogram 3.34 requires Bot API 10.5 or newer for getMe.
+    image: ghcr.io/lukaszraczylo/tdlib-telegram-bot-api-docker/telegram-api-server:1.0.347
     container_name: telegram-bot-api
     restart: unless-stopped
     environment:

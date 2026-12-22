@@ -22,7 +22,11 @@ After startup:
 - the health endpoint is available at `http://localhost:8080/health`.
 
 To use the local Telegram Bot API, obtain `TELEGRAM_API_ID` and
-`TELEGRAM_API_HASH` from <https://my.telegram.org>.
+`TELEGRAM_API_HASH` from <https://my.telegram.org>. If you run the API server
+separately, use Bot API 10.5 or newer with aiogram 3.34. An older server can
+fail at bot startup with a `ClientDecodeError` when aiogram parses `getMe`.
+The Compose configuration already pins a compatible image; pull and recreate
+the `telegram-bot-api` service when updating an existing deployment.
 
 ### Published Docker images
 
