@@ -50,6 +50,9 @@ class Config(BaseSettings):
     pip_download_timeout: int = Field(default=86_400, gt=0)
     pip_network_timeout: int = Field(default=120, gt=0)
     apt_download_timeout: int = Field(default=86_400, gt=0)
+    max_github_operations: int = Field(default=1, gt=0)
+    github_download_timeout: int = Field(default=300, gt=0)
+    github_max_archive_size: int = Field(default=200 * 1024 * 1024, gt=0)
 
     throttle_rate: float = Field(
         default=3.0, gt=0, description="Throttle rate in seconds"

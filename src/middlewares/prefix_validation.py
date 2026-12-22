@@ -7,6 +7,7 @@ from aiogram.dispatcher.middlewares.base import BaseMiddleware
 from aiogram.types import Message
 
 from src.logging_config import get_logger
+from src.models.github import is_git_download_command
 
 logger = get_logger(__name__)
 
@@ -49,18 +50,20 @@ class PrefixValidationMiddleware(BaseMiddleware):
             event.text and event.text.strip().lower().startswith("apt download ")
         )
 
+        is_git_download = is_git_download_command(event.text)
         is_text_operation = bool(event.text and event.text.strip() == "/text")
         is_web_link = bool(
             event.text
             and event.text.strip().lower().startswith(("http://", "https://"))
         )
 
-        # All users need a prefix for queued files, Docker images, and text mode.
+        # All users need a prefix for file and download operations.
         if (
             has_file
             or is_docker_pull
             or is_pip_download
             or is_apt_download
+            or is_git_download
             or is_text_operation
             or is_web_link
         ) and not data.get("has_prefix", False):
@@ -75,6 +78,8 @@ class PrefixValidationMiddleware(BaseMiddleware):
                     if is_pip_download
                     else "apt_download"
                     if is_apt_download
+                    else "git_download"
+                    if is_git_download
                     else "text"
                     if is_text_operation
                     else "web_link"

@@ -8,6 +8,7 @@ from structlog.contextvars import bound_contextvars
 
 from src.db.database import Database
 from src.logging_config import get_logger
+from src.models.github import is_git_download_command
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable
@@ -51,6 +52,8 @@ class AccessMiddleware(BaseMiddleware):
             return "pip_download"
         if text.lower().startswith("apt download "):
             return "apt_download"
+        if is_git_download_command(text):
+            return "git_download"
         return "text_message"
 
     async def __call__(
